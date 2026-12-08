@@ -236,7 +236,7 @@ def stats(days, today):
     c = Card(1000, 272, "On GitHub")
     c.paper(0.5, 330)
     c.text(42, 62, "On GitHub", HEAD, 32, track=-0.5)
-    c.text(958, 60, f"redrawn every night · {day(today)}", MONO, 13.5, anchor="end")
+    c.text(958, 60, f"as of {day(today)}", MONO, 13.5, anchor="end")
 
     months = Counter()
     for d, n, _ in days:
