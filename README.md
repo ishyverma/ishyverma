@@ -1,0 +1,14 @@
+<!-- Images touch on purpose: the gaps are part of them. See src/draw.py. -->
+<p>
+<a href="https://shyamverma.vercel.app"><img src="assets/hero.svg" width="100%" align="top" alt="Hi, I'm Shyam. Backend and AI engineer. I build systems that don't lose work. Open to backend and AI roles."></a>
+<a href="https://shyamverma.vercel.app"><img src="assets/link-site.svg" width="35%" align="top" alt="shyamverma.vercel.app"></a><a href="https://linkedin.com/in/ishyverma"><img src="assets/link-linkedin.svg" width="22%" align="top" alt="LinkedIn"></a><a href="https://github.com/ishyverma/spool"><img src="assets/link-spool.svg" width="27%" align="top" alt="Spool on GitHub"></a><a href="https://shyamverma.vercel.app/blog"><img src="assets/link-blog.svg" width="16%" align="top" alt="Blog"></a>
+<img src="assets/stats.svg" width="100%" align="top" alt="My GitHub contributions: the last year, my most productive month, and my record for a single day">
+<a href="https://shyamverma.vercel.app/blog/building-spool"><img src="assets/spool.svg" width="50%" align="top" alt="Spool runs 9,907 steps per second on one engine, up from 484. Read how."></a><a href="https://github.com/search?q=author%3Aishyverma+is%3Apr+is%3Aclosed+repo%3AGraphify-Labs%2Fgraphify+repo%3Afosrl%2Fpangolin&type=pullrequests"><img src="assets/open-source.svg" width="50%" align="top" alt="My merged pull requests in Graphify and Pangolin"></a>
+<img src="assets/internships.svg" width="100%" align="top" alt="Internships. Swift Compute, Backend Development Intern, May to June 2026: built the APIs that provision and monitor GPU instances, and shipped the MVP in 5 weeks. Get Interview Confidence, Team Lead, Web Development Intern, April to May 2025: led 6 interns through a full rebuild.">
+<a href="https://github.com/ishyverma/ai-coding-agent"><img src="assets/project-ai-coding-agent.svg" width="50%" align="top" alt="AI Coding Agent: plans, writes code, runs the tests and corrects itself. Python, LangGraph, Docker."></a><a href="https://github.com/ishyverma/centralized_exchange"><img src="assets/project-exchange.svg" width="50%" align="top" alt="Centralized Exchange: a crypto exchange backend with a matching engine. Rust, PostgreSQL, Kafka."></a>
+<a href="https://github.com/ishyverma/scaffold"><img src="assets/project-scaffold.svg" width="50%" align="top" alt="Scaffold: a GitHub App that reviews pull requests. TypeScript, Hono, BullMQ, Redis."></a><a href="https://github.com/ishyverma/vault-sync"><img src="assets/project-vault-sync.svg" width="50%" align="top" alt="VaultSync: notes in Vim that sync to Obsidian and Notion. Go, SQLite, on Homebrew."></a>
+</p>
+
+<p align="center"><a href="https://linkedin.com/in/ishyverma"><b>Hiring for backend or AI? Say hi →</b></a></p>
+
+<p><img src="assets/heatmap.svg" width="100%" align="top" alt="My GitHub contributions per day over the last 6 months"></p>
