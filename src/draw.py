@@ -1,15 +1,21 @@
-"""Draws the profile cards in assets/. Run by .github/workflows/redraw.yml.
+"""Draws the profile cards in assets/ (light) and assets/dark/. Run by
+.github/workflows/redraw.yml.
 
-Text is drawn as outlines and the art is inlined, because GitHub shows SVGs as
-images, which cannot load fonts or files. Needs GITHUB_TOKEN and uharfbuzz.
+They follow the portfolio as it is now: a sky of clouds and falling type, a
+meadow set in type, the name boxed by hand, glass pills. The art is the site's
+own, captured from it (src/art). Text is drawn as outlines and the art is
+inlined, because GitHub shows SVGs as images, which cannot load fonts or files.
+Needs GITHUB_TOKEN and uharfbuzz.
 """
 
 import base64
 import calendar
 import json
+import math
 import os
 import urllib.request
 from collections import Counter
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -23,9 +29,9 @@ WEEKS = 26
 # cannot set margins: they sit edge to edge, and each row fills the width.
 GAP = 16
 
-# The portfolio's own tokens (globals.css), as sRGB.
+
 def oklch(l, c, h):
-    import math
+    """The portfolio's tokens (globals.css) are in OKLCH; SVG wants sRGB."""
     a, b = c * math.cos(math.radians(h)), c * math.sin(math.radians(h))
     L = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3
     M = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3
@@ -42,23 +48,74 @@ def oklch(l, c, h):
         out += f"{round(v * 255):02x}"
     return "#" + out
 
-MAT = oklch(0.77, 0.105, 255)
-INK = oklch(0.17, 0.065, 264)
-PRIMARY = oklch(0.36, 0.19, 264)
-SKY = oklch(0.91, 0.05, 250)
-WHITE = "#ffffff"
-LEVELS = [None, oklch(0.66, 0.15, 257), oklch(0.56, 0.19, 259), oklch(0.45, 0.2, 262), oklch(0.31, 0.15, 264)]
 
-SV = "M0 0h64v64h-64ZM64 0h64v64h-64ZM128 0h64v64h-64ZM0 64h64v64h-64ZM0 128h64v64h-64ZM64 128h64v64h-64ZM128 128h64v64h-64ZM128 192h64v64h-64ZM0 256h64v64h-64ZM64 256h64v64h-64ZM128 256h64v64h-64ZM256 0h64v64h-64ZM384 0h64v64h-64ZM256 64h64v64h-64ZM384 64h64v64h-64ZM256 128h64v64h-64ZM384 128h64v64h-64ZM256 192h64v64h-64ZM384 192h64v64h-64ZM320 256h64v64h-64Z"
-# The hand-drawn box around the name, in percent.
+@dataclass
+class Theme:
+    name: str
+    mat: str
+    ink: str  # --foreground
+    primary: str
+    on_primary: str  # --primary-foreground
+    secondary: str
+    solid: str  # the one tile that stands out, like the site's dark pills
+    on_solid: str
+    glass: str  # --glass-color
+    glass_opacity: float
+    rim_opacity: float
+    empty: str  # --contribution-0, as white over the mat
+    empty_opacity: float
+    levels: list
+    veil: float  # how much mat to lay over the sky, so text stays easy to read
+    green: str = "#16a34a"
+
+
+LIGHT = Theme(
+    name="light",
+    mat=oklch(0.77, 0.105, 255),
+    ink=oklch(0.17, 0.065, 264),
+    primary=oklch(0.36, 0.19, 264),
+    on_primary="#ffffff",
+    secondary=oklch(0.91, 0.05, 250),
+    solid=oklch(0.17, 0.065, 264),
+    on_solid="#ffffff",
+    glass="#ffffff",
+    glass_opacity=0.42,
+    rim_opacity=0.8,
+    empty="#ffffff",
+    empty_opacity=0.32,
+    levels=[None, oklch(0.66, 0.15, 257), oklch(0.56, 0.19, 259), oklch(0.45, 0.2, 262), oklch(0.31, 0.15, 264)],
+    veil=0.18,
+)
+
+DARK = Theme(
+    name="dark",
+    mat=oklch(0.22, 0.07, 262),
+    ink="#ffffff",
+    primary=oklch(0.85, 0.09, 250),
+    on_primary=oklch(0.2, 0.07, 263),
+    secondary=oklch(0.91, 0.05, 250),
+    solid=oklch(0.85, 0.09, 250),
+    on_solid=oklch(0.2, 0.07, 263),
+    glass=oklch(0.15, 0.06, 263),
+    glass_opacity=0.6,
+    rim_opacity=0.2,
+    empty="#ffffff",
+    empty_opacity=0.1,
+    levels=[None, oklch(0.4, 0.13, 260), oklch(0.54, 0.17, 258), oklch(0.7, 0.145, 254), oklch(0.89, 0.065, 248)],
+    veil=0.25,
+)
+
+T = LIGHT  # The theme being drawn.
+
+# The hand-drawn box around the name, in percent (the hero's own path).
 BOX = "M{} {}Q{} {} {} {}Q{} {} {} {}Q{} {} {} {}Q{} {} {} {}"
 BOX_POINTS = [(0, 1.5), (30, -1), (100, 0), (100.8, 45), (100, 100), (55, 98.5), (0, 100), (-0.6, 50), (0, 0.5)]
 
 
 class Face:
-    def __init__(self, key, file, **axes):
+    def __init__(self, key, file, cap, **axes):
         face = hb.Face(hb.Blob.from_file_path(str(HERE / "fonts" / file)))
-        self.key, self.font, self.upem = key, hb.Font(face), face.upem
+        self.key, self.font, self.upem, self.cap = key, hb.Font(face), face.upem, cap
         if axes:
             self.font.set_variations(axes)
 
@@ -82,11 +139,13 @@ class Face:
         return "".join(out)
 
 
-HEAD = Face("h", "Bricolage.ttf", wght=700, opsz=48, wdth=100)
-BODY = Face("b", "Bricolage.ttf", wght=500, opsz=24, wdth=100)
-MONO = Face("m", "PaperMono.ttf", wght=500)
-MONOB = Face("n", "PaperMono.ttf", wght=700)
-PIXEL = Face("p", "GeistPixel.ttf")
+HEAD = Face("h", "Bricolage.ttf", 660, wght=700, opsz=48, wdth=100)
+BODY = Face("b", "InstrumentSans.ttf", 720, wght=450)
+BODYM = Face("s", "InstrumentSans.ttf", 720, wght=550)
+MONO = Face("m", "PaperMono.ttf", 710, wght=500)
+MONOB = Face("n", "PaperMono.ttf", 710, wght=650)
+PIXEL = Face("p", "GeistPixel.ttf", 722)
+HAND = Face("c", "Caveat.ttf", 610)
 
 
 def width(s, face, size, track=0):
@@ -114,10 +173,11 @@ class Card:
         self.body.append(s)
 
     def rect(self, x, y, w, h, fill, r=0, extra=""):
-        self.add(f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" rx="{r}" fill="{fill}" {extra}/>')
+        self.add(f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" rx="{r:g}" fill="{fill}" {extra}/>')
 
-    def text(self, x, y, s, face, size, fill=INK, anchor="start", track=0, extra=""):
+    def text(self, x, y, s, face, size, fill=None, anchor="start", track=0, extra=""):
         """Returns the x where it ends."""
+        fill = fill or T.ink
         w, k = width(s, face, size, track), size / face.upem
         x -= {"start": 0, "middle": w / 2, "end": w}[anchor]
         uses, pen = [], 0
@@ -131,30 +191,35 @@ class Card:
         self.add(f'<g transform="translate({x:.2f} {y:.2f}) scale({k:.5f} {-k:.5f})" fill="{fill}" {extra}>{"".join(uses)}</g>')
         return x + w
 
-    def paper(self, light=1.0, shift=0):
-        """Graph paper in the sun. `shift` picks which part of the light."""
+    def label(self, x, y, s, size=13, fill=None, anchor="start"):
+        """The site's small print: mono, upper case, set wide."""
+        return self.text(x, y, s.upper(), MONOB, size, fill, anchor, track=size * 0.1)
+
+    def sky(self, x=0, y=0):
+        """The site's sky: clouds and falling type. `x` and `y` pick which part."""
         w, h = self.w, self.h
-        self.rect(0, 0, w, h, MAT)
-        self.add(image("light.webp", 0, -shift, 1000, 900, f'opacity="{light}"'))
-        for i, start in ((0, w / 2 % 48), (1, 24)):
-            size = h if i else w
-            p = start
-            n = -round((w / 2 - start) / 48) if not i else 0
-            while p < size:
-                o = 0.22 if n % 2 == 0 else 0.11
-                d = f"M0 {p:g}H{w}" if i else f"M{p:g} 0V{h}"
-                self.add(f'<path d="{d}" stroke="#fff" stroke-opacity="{o}"/>')
-                p, n = p + 48, n + 1
+        self.rect(0, 0, w, h, T.mat)
+        self.add(image(f"sky-{T.name}.webp", -x, -y, 1000, 465))
+        self.rect(0, 0, w, h, T.mat, extra=f'opacity="{T.veil}"')
 
     def glass(self, x, y, w, h, r=14):
-        self.rect(x, y, w, h, WHITE, r, 'fill-opacity="0.42"')
-        self.add(f'<rect x="{x + .75:g}" y="{y + .75:g}" width="{w - 1.5:g}" height="{h - 1.5:g}" rx="{r - .75}" fill="none" stroke="#fff" stroke-opacity="0.75" stroke-width="1.5"/>')
+        """A pane of the site's glass: tinted, with a bright rim."""
+        self.rect(x, y, w, h, T.glass, r, f'fill-opacity="{T.glass_opacity}"')
+        self.add(
+            f'<rect x="{x + .75:g}" y="{y + .75:g}" width="{w - 1.5:g}" height="{h - 1.5:g}" rx="{r - .75:g}" '
+            f'fill="none" stroke="#fff" stroke-opacity="{T.rim_opacity}" stroke-width="1.5"/>'
+        )
+
+    def solid(self, x, y, w, h, r=14):
+        self.rect(x, y, w, h, T.solid, r)
 
     def save(self, name, r=22, left=0, right=0, bottom=GAP):
         """`left`, `right` and `bottom` are the gap around the card."""
         defs = "".join(f'<path id="{k}" d="{d}"/>' for k, d in self.defs.items() if d)
         w, h = self.w + left + right, self.h + bottom
-        (OUT / name).write_text(
+        folder = OUT if T is LIGHT else OUT / "dark"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / name).write_text(
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{w:g}" height="{h:g}" viewBox="{-left:g} 0 {w:g} {h:g}" role="img">'
             f'<title>{self.title.replace("&", "&amp;")}</title>'
             f'<defs><clipPath id="clip"><rect width="{self.w:g}" height="{self.h:g}" rx="{r}"/></clipPath>{defs}</defs>'
@@ -165,9 +230,13 @@ class Card:
         self.save(name, left=GAP / 2 * side, right=GAP / 2 * (1 - side), bottom=bottom)
 
 
+_art = {}
+
+
 def image(file, x, y, w, h, extra=""):
-    data = base64.b64encode((HERE / "art" / file).read_bytes()).decode()
-    return f'<image href="data:image/webp;base64,{data}" x="{x}" y="{y}" width="{w}" height="{h}" preserveAspectRatio="none" {extra}/>'
+    if file not in _art:
+        _art[file] = base64.b64encode((HERE / "art" / file).read_bytes()).decode()
+    return f'<image href="data:image/webp;base64,{_art[file]}" x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" preserveAspectRatio="none" {extra}/>'
 
 
 def arrow(card, x, y, size, color):
@@ -175,68 +244,104 @@ def arrow(card, x, y, size, color):
     card.add(f'<path transform="translate({x:g} {y:g}) scale({size / 24:g})" d="M7 7h10v10M7 17 17 7" fill="none" stroke="{color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>')
 
 
+def action(card, x, y, label, h=38):
+    """The contact button: a primary pill, its arrow in a lighter well."""
+    w = width(label.upper(), MONOB, 13, 1.3) + h + 24
+    card.rect(x, y, w, h, T.primary, h / 2)
+    card.add(f'<rect x="{x + .75:g}" y="{y + .75:g}" width="{w - 1.5:g}" height="{h - 1.5:g}" rx="{h / 2 - .75:g}" fill="none" stroke="#fff" stroke-opacity="0.3" stroke-width="1.5"/>')
+    card.add(f'<circle cx="{x + h / 2:g}" cy="{y + h / 2:g}" r="{h / 2 - 5:g}" fill="{T.on_primary}" fill-opacity="0.18"/>')
+    arrow(card, x + h / 2 - 8, y + h / 2 - 8, 16, T.on_primary)
+    card.label(x + h + 6, y + h / 2 + 4.6, label, 13, T.on_primary)
+    return w
+
+
+def ring(card, x, y, size):
+    card.add(
+        f'<g transform="translate({x:g} {y:g}) scale({size / 32:g})"><circle cx="16" cy="16" r="15" fill="{T.ink}"/>'
+        f'<circle cx="16" cy="16" r="7" stroke-width="5" fill="none" stroke="{T.secondary}"/></g>'
+    )
+
+
 def flower(card, x, y, size):
     petals = "".join(f'<ellipse cx="16" cy="16" rx="3.6" ry="15.5" transform="rotate({a} 16 16)"/>' for a in (0, 45, 90, 135))
-    card.add(f'<g transform="translate({x:g} {y:g}) scale({size / 32:g})" fill="{INK}">{petals}<circle cx="16" cy="16" r="3.5" fill="{SKY}"/></g>')
+    card.add(f'<g transform="translate({x:g} {y:g}) scale({size / 32:g})" fill="{T.ink}">{petals}<circle cx="16" cy="16" r="3.5" fill="{T.secondary}"/></g>')
 
 
 def hero():
-    c = Card(1000, 476, "Hi, I'm Shyam")
-    c.paper(shift=40)
-    c.add(f'<path transform="translate(60 88) scale(0.232)" d="{SV}" fill="{PRIMARY}"/>')
+    c = Card(1000, 600, "Hi, I'm Shyam")
+    # The meadow, scaled to the card's height and centred.
+    aw = 1496 * c.h / 696
+    c.rect(0, 0, c.w, c.h, T.mat)
+    c.add(image(f"hero-{T.name}.webp", (c.w - aw) / 2, 0, aw, c.h))
+    mid = c.w / 2
 
-    x = c.text(202, 138, "Hi, I'm", HEAD, 68, track=-1.6) + 20
-    name = width("SHYAM", PIXEL, 70)
-    bx, by, bw, bh = x, 70, name + 46, 94
+    # "Hi, I'm", by hand, with its pencil underline.
+    c.text(mid, 62, "hi, I'm", HAND, 34, anchor="middle")
+    c.add(f'<path transform="translate({mid - 40:g} 68)" d="M2 4Q40 0 78 3M10 8Q42 4 70 8" fill="none" stroke="{T.ink}" stroke-width="1.6" stroke-linecap="round"/>')
+
+    # The name, boxed by hand.
+    size = 76
+    name = width("SHYAM", PIXEL, size)
+    bw, bh = name + 64, 108
+    bx, by = mid - bw / 2, 84
     d = BOX.format(*(round(v, 2) for px, py in BOX_POINTS for v in (bx + px * bw / 100, by + py * bh / 100)))
-    c.add(f'<path d="{d}" fill="none" stroke="{INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>')
-    c.text(bx + 23, 142, "SHYAM", PIXEL, 70, extra=f'stroke="{INK}" stroke-width="{3.4 * PIXEL.upem / 70:.0f}"')
+    c.add(f'<path d="{d}" fill="none" stroke="{T.ink}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>')
+    stroke = 3 * PIXEL.upem / size
+    c.text(mid, by + bh / 2 + size * PIXEL.cap / 2000, "SHYAM", PIXEL, size, anchor="middle",
+           extra=f'stroke="{T.ink}" stroke-width="{stroke:.0f}" stroke-linejoin="round"')
 
-    x = c.text(202, 213, "Backend & AI engineer. I build systems that don't lose work.", BODY, 25)
-    flower(c, x + 12, 193, 25)
+    # Under it, the small print.
+    s = "Backend & AI engineer"
+    w = width(s.upper(), MONOB, 13, 1.3) + 16
+    c.add(f'<circle cx="{mid - w / 2 + 5:g}" cy="219.5" r="5" fill="{T.ink}"/>')
+    c.label(mid - w / 2 + 16, 224, s)
 
-    x = 202
-    for i, s in enumerate(("open to backend & AI roles", "building Spool", "Delhi, India")):
-        w = width(s, MONOB, 13.5) + (48 if i == 0 else 32)
+    # The promise, as large as the site sets it.
+    x = c.text(mid - 22, 280, "I build systems that", HEAD, 44, anchor="middle", track=-1)
+    ring(c, x + 10, 246, 36)
+    x = c.text(mid - 22, 330, "don't lose work.", HEAD, 44, anchor="middle", track=-1)
+    flower(c, x + 10, 296, 38)
+
+    # Glass pills, like the bar along the bottom of the site.
+    pills = ("open to backend & AI roles", "building Spool", "Delhi, India")
+    widths = [width(p, BODYM, 14.5) + (46 if i == 0 else 30) for i, p in enumerate(pills)]
+    x = mid - (sum(widths) + 8 * (len(pills) - 1)) / 2
+    for i, (p, w) in enumerate(zip(pills, widths)):
+        c.glass(x, 354, w, 36, 18)
         if i == 0:
-            c.rect(x, 238, w, 36, INK, 18)
-            c.add(f'<circle cx="{x + 20:g}" cy="256" r="4.5" fill="{MAT}"/>')
-        else:
-            c.glass(x, 238, w, 36, 18)
-        c.text(x + (32 if i == 0 else 16), 260.5, s, MONOB, 13.5, WHITE if i == 0 else INK)
-        x += w + 10
+            c.add(f'<circle cx="{x + 20:g}" cy="372" r="4.5" fill="{T.green}"/>')
+        c.text(x + (32 if i == 0 else 15), 377, p, BODYM, 14.5)
+        x += w + 8
 
-    # A sticker, stuck on at an angle.
-    s = "shyamverma.vercel.app"
-    w = width(s, MONOB, 14.5) + 34
-    c.add(f'<g transform="rotate(-4 {960 - w / 2:g} 54)">')
-    c.rect(960 - w, 32, w, 42, PRIMARY)
-    c.text(960 - w / 2, 58, s, MONOB, 14.5, WHITE, "middle")
-    c.add("</g>")
-
-    c.add(image("plants.webp", 0, 274, 1000, 240))
+    w = width("shyamverma.vercel.app".upper(), MONOB, 13, 1.3) + 38 + 24
+    action(c, mid - w / 2, 408, "shyamverma.vercel.app")
     c.save("hero.svg")
 
 
 def button(name, slot, label, note="", primary=False, last=False):
-    """`slot` is its share of the row, gap included."""
-    fg = WHITE if primary else INK
+    """`slot` is its share of the row, gap included. A pill, like the site's."""
     gap = 0 if last else GAP
     c = Card(slot - gap, 50, label)
-    c.rect(0, 0, c.w, 50, PRIMARY if primary else MAT)
-    c.rect(6, 6, 38, 38, WHITE if primary else PRIMARY)
-    arrow(c, 15, 15, 20, PRIMARY if primary else WHITE)
-    x = c.text(59, 31, label, MONOB, 17, fg)
+    if primary:
+        c.rect(0, 0, c.w, 50, T.primary)
+        fg, well = T.on_primary, T.on_primary
+    else:
+        c.sky(40 + slot, 120)
+        c.glass(0, 0, c.w, 50, 25)
+        fg, well = T.ink, T.ink
+    c.add(f'<circle cx="25" cy="25" r="19" fill="{well}" fill-opacity="{0.18 if primary else 0.1}"/>')
+    arrow(c, 15, 15, 20, fg)
+    x = c.label(56, 30.5, label, 14.5, fg)
     if note:
-        c.text(x + 12, 30.5, note, MONO, 14, fg)
-    c.save(name, 0, right=gap)
+        c.text(x + 10, 30.5, note, BODY, 14.5, fg)
+    c.save(name, 25, right=gap)
 
 
 def stats(days, today):
     c = Card(1000, 272, "On GitHub")
-    c.paper(0.5, 330)
+    c.sky(0, 40)
     c.text(42, 62, "On GitHub", HEAD, 32, track=-0.5)
-    c.text(958, 60, f"as of {day(today)}", MONO, 13.5, anchor="end")
+    c.label(958, 59, f"as of {day(today)}", 12, anchor="end")
 
     months = Counter()
     for d, n, _ in days:
@@ -250,34 +355,40 @@ def stats(days, today):
     )
     w = (916 - 2 * GAP) / 3
     for i, (n, a, b) in enumerate(tiles):
-        x, fg = 42 + i * (w + GAP), WHITE if i == 0 else INK
+        x, fg = 42 + i * (w + GAP), T.on_solid if i == 0 else T.ink
         if i == 0:
-            c.rect(x, 88, w, 144, INK, 14)
+            c.solid(x, 88, w, 144, 18)
         else:
-            c.glass(x, 88, w, 144)
+            c.glass(x, 88, w, 144, 18)
         c.text(x + 20, 150, f"{n:,}", HEAD, 58, fg, track=-1.5)
-        c.text(x + 20, 188, a, MONO, 14.5, fg)
-        c.text(x + 20, 209, b, MONO, 14.5, fg)
+        c.text(x + 20, 188, a, BODY, 15.5, fg)
+        c.text(x + 20, 210, b, BODY, 15.5, fg)
     c.save("stats.svg")
 
 
-def half(name, label, number, unit, action, parts, caption, shift, side):
+def head_action(c, label):
+    """The small primary pill in a card's corner."""
+    w = width(label.upper(), MONOB, 12.5, 1.25) + 52
+    x = 450 - w
+    c.rect(x, 30, w, 38, T.primary, 19)
+    c.label(x + 16, 53.5, label, 12.5, T.on_primary)
+    arrow(c, 450 - 33, 39, 20, T.on_primary)
+
+
+def half(name, label, number, unit, action_label, parts, caption, shift, side):
     """`parts` are the (size, color) segments of the bar."""
     c = Card(492, 206, label)
-    c.paper(0.5, shift)
-    c.text(42, 55, label.upper(), MONOB, 14, track=0.8)
-    w = width(action, MONOB, 14) + 52
-    c.rect(450 - w, 30, w, 38, PRIMARY)
-    c.text(450 - w + 15, 54, action, MONOB, 14, WHITE)
-    arrow(c, 450 - 33, 39, 20, WHITE)
+    c.sky(side * 500 + 4, shift)
+    c.label(42, 54, label, 13.5)
+    head_action(c, action_label)
     x = c.text(41, 118, number, HEAD, 58, track=-1.5)
-    c.text(x + 14, 117, unit, MONO, 18)
+    c.text(x + 14, 117, unit, BODYM, 18)
     total, x = sum(n for n, _ in parts) or 1, 42
     for i, (n, color) in enumerate(parts):
         w = (408 - 3 * (len(parts) - 1)) * n / total
-        c.rect(x, 138, w, 10, color)
+        c.rect(x, 138, w, 10, color, 5)
         x += w + 3
-    c.text(42, 178, caption, MONO, 14)
+    c.text(42, 178, caption, BODY, 15)
     c.save_half(name, side)
 
 
@@ -302,17 +413,17 @@ PROJECTS = [
 
 def internships():
     c = Card(1000, 336, "Internships")
-    c.paper(0.5, 60)
+    c.sky(0, 100)
     c.text(42, 62, "Internships", HEAD, 32, track=-0.5)
     for i, (company, role, place, dates, text) in enumerate(INTERNSHIPS):
-        x, fg = 42 + i * 466, WHITE if i == 0 else INK
+        x, fg = 42 + i * 466, T.on_solid if i == 0 else T.ink
         if i == 0:
-            c.rect(x, 88, 450, 208, INK, 14)
+            c.solid(x, 88, 450, 208, 18)
         else:
-            c.glass(x, 88, 450, 208)
+            c.glass(x, 88, 450, 208, 18)
         c.text(x + 24, 129, company, HEAD, 28, fg, track=-0.4)
-        c.text(x + 24, 158, role, MONOB, 14.5, fg)
-        c.text(x + 24, 180, f"{place} · {dates}", MONO, 14, fg)
+        c.text(x + 24, 158, role, BODYM, 15.5, fg)
+        c.label(x + 24, 180, f"{place} · {dates}", 11.5, fg)
         for j, line in enumerate(wrap(text, BODY, 17, 402)):
             c.text(x + 24, 219 + j * 25, line, BODY, 17, fg)
     c.save("internships.svg")
@@ -320,15 +431,12 @@ def internships():
 
 def project(slug, name, stack, text, shift, side, bottom):
     c = Card(492, 202, name)
-    c.paper(0.5, shift)
+    c.sky(side * 500 + 4, shift)
     c.text(42, 60, name, HEAD, 28, track=-0.4)
-    w = width("code", MONOB, 14) + 52
-    c.rect(450 - w, 30, w, 38, PRIMARY)
-    c.text(450 - w + 15, 54, "code", MONOB, 14, WHITE)
-    arrow(c, 450 - 33, 39, 20, WHITE)
+    head_action(c, "code")
     for j, line in enumerate(wrap(text, BODY, 17, 408)):
         c.text(42, 100 + j * 25, line, BODY, 17)
-    c.text(42, 172, stack, MONOB, 14)
+    c.label(42, 172, stack, 12)
     c.save_half(f"project-{slug}.svg", side, bottom)
 
 
@@ -340,8 +448,8 @@ def heatmap(days):
     total = sum(n for _, n, _ in days)
 
     c = Card(1000, 436, f"{total:,} contributions in the last 6 months")
-    c.paper(0.4, 420)
-    x = c.text(42, 66, f"{total:,}", HEAD, 34, PRIMARY, track=-0.6)
+    c.sky(0, 20)
+    x = c.text(42, 66, f"{total:,}", HEAD, 34, T.primary, track=-0.6)
     c.text(x + 11, 66, "contributions in the last 6 months", HEAD, 21)
 
     pitch, size = 920 / WEEKS, 920 / WEEKS - 4
@@ -353,29 +461,31 @@ def heatmap(days):
             names.append((w, calendar.month_abbr[d.month]))
     for i, (w, s) in enumerate(names):
         if i + 1 == len(names) or names[i + 1][0] - w >= 2:
-            c.text(42 + w * pitch, 103, s, MONO, 14)
+            c.text(42 + w * pitch, 103, s, BODYM, 14)
 
     for d, n, level in days:
         i = (d - start).days
         x, y = 42 + i // 7 * pitch, 118 + i % 7 * pitch
         swatch(c, x, y, size, level)
         if n:
-            c.text(x + size / 2, y + size / 2 + 4, str(n), MONOB, 12, INK if level == 1 else WHITE, "middle")
+            light_cell = level <= (1 if T is LIGHT else 2)
+            fg = T.ink if light_cell else ("#ffffff" if T is LIGHT else T.on_primary)
+            c.text(x + size / 2, y + size / 2 + 4, str(n), MONOB, 12, fg, "middle")
 
-    c.text(42, 402, "contributions per day", MONO, 14)
-    x = c.text(958, 402, "more", MONO, 14, anchor="end") - width("more", MONO, 14) - 10 - 5 * 20 + 4
+    c.text(42, 402, "contributions per day", BODY, 14.5)
+    x = c.text(958, 402, "more", BODY, 14.5, anchor="end") - width("more", BODY, 14.5) - 10 - 5 * 20 + 4
     for level in range(5):
         swatch(c, x + level * 20, 389, 16, level)
-    c.text(x - 10, 402, "less", MONO, 14, anchor="end")
+    c.text(x - 10, 402, "less", BODY, 14.5, anchor="end")
     c.save("heatmap.svg", bottom=0)
 
 
 def swatch(c, x, y, size, level):
     r = 5 if size > 20 else 3
     if level:
-        c.rect(round(x, 2), y, round(size, 2), round(size, 2), LEVELS[level], r)
+        c.rect(round(x, 2), y, round(size, 2), round(size, 2), T.levels[level], r)
     else:
-        c.rect(round(x, 2), y, round(size, 2), round(size, 2), WHITE, r, 'fill-opacity="0.32"')
+        c.rect(round(x, 2), y, round(size, 2), round(size, 2), T.empty, r, f'fill-opacity="{T.empty_opacity}"')
 
 
 def day(d):
@@ -421,9 +531,7 @@ def query(text, **variables):
     return result["data"]
 
 
-def main():
-    days, graphify, pangolin = fetch()
-    OUT.mkdir(exist_ok=True)
+def draw(days, graphify, pangolin):
     hero()
     button("link-site.svg", 350, "shyamverma.vercel.app", primary=True)
     button("link-linkedin.svg", 220, "LinkedIn")
@@ -431,13 +539,21 @@ def main():
     button("link-blog.svg", 160, "Blog", last=True)
     stats(days, datetime.now(timezone(timedelta(hours=5, minutes=30))).date())
     # From the portfolio: one engine, 484 to 9,907 steps/s.
-    half("spool.svg", "Spool", "9,907", "steps/s", "read", [(484, INK), (9907 - 484, PRIMARY)], "one engine, up from 484. 0 lost steps", 120, side=0)
+    half("spool.svg", "Spool", "9,907", "steps/s", "read", [(484, T.solid), (9907 - 484, T.levels[2])],
+         "one engine, up from 484. 0 lost steps", 120, side=0)
     half("open-source.svg", "Open source", f"{graphify + pangolin}", "merged PRs", "see",
-         [(graphify, PRIMARY), (pangolin, LEVELS[2])], f"{graphify} Graphify · {pangolin} Pangolin", 560, side=1)
+         [(graphify, T.levels[2]), (pangolin, T.levels[1])], f"{graphify} Graphify · {pangolin} Pangolin", 200, side=1)
     internships()
     for i, args in enumerate(PROJECTS):
-        project(*args, shift=(260, 620, 480, 20)[i], side=i % 2, bottom=GAP if i < 2 else 0)
+        project(*args, shift=(260, 40, 200, 120)[i], side=i % 2, bottom=GAP if i < 2 else 0)
     heatmap(days)
+
+
+def main():
+    global T
+    data = fetch()
+    for T in (LIGHT, DARK):
+        draw(*data)
 
 
 if __name__ == "__main__":
