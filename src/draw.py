@@ -513,6 +513,7 @@ def fetch():
         for w in weeks
         for d in w["contributionDays"]
     ]
+    print(f"{sum(n for _, n, _ in days)} contributions in the year, last day {days[-1][0]}: {days[-1][1]}")
     graphify = data["graphify"]["defaultBranchRef"]["target"]["history"]["totalCount"]
     return days, graphify, data["pangolin"]["issueCount"]
 
