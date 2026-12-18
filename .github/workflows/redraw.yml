@@ -1,7 +1,9 @@
-# Only runs by hand, from the Actions tab.
+# Runs every night, and by hand from the Actions tab.
 name: Redraw
 
 on:
+  schedule:
+    - cron: "47 18 * * *" # 00:17 in Delhi
   workflow_dispatch:
 
 permissions:
