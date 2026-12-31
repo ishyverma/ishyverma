@@ -1,14 +1,50 @@
-<!-- Images touch on purpose: the gaps are part of them. Each has a dark twin in assets/dark. See src/draw.py. -->
-<p>
-<a href="https://shyamverma.vercel.app"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/hero.svg"><img src="assets/hero.svg" width="100%" align="top" alt="Hi, I'm Shyam. Backend and AI engineer. I build systems that don't lose work. Open to backend and AI roles."></picture></a>
-<a href="https://shyamverma.vercel.app"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/link-site.svg"><img src="assets/link-site.svg" width="35%" align="top" alt="shyamverma.vercel.app"></picture></a><a href="https://linkedin.com/in/ishyverma"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/link-linkedin.svg"><img src="assets/link-linkedin.svg" width="22%" align="top" alt="LinkedIn"></picture></a><a href="https://github.com/ishyverma/spool"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/link-spool.svg"><img src="assets/link-spool.svg" width="27%" align="top" alt="Spool on GitHub"></picture></a><a href="https://shyamverma.vercel.app/blog"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/link-blog.svg"><img src="assets/link-blog.svg" width="16%" align="top" alt="Blog"></picture></a>
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/stats.svg"><img src="assets/stats.svg" width="100%" align="top" alt="My GitHub contributions: the last year, my most productive month, and my record for a single day"></picture>
-<a href="https://shyamverma.vercel.app/blog/building-spool"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/spool.svg"><img src="assets/spool.svg" width="50%" align="top" alt="Spool runs 9,907 steps per second on one engine, up from 484. Read how."></picture></a><a href="https://github.com/search?q=author%3Aishyverma+is%3Apr+is%3Aclosed+repo%3AGraphify-Labs%2Fgraphify+repo%3Afosrl%2Fpangolin&type=pullrequests"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/open-source.svg"><img src="assets/open-source.svg" width="50%" align="top" alt="My merged pull requests in Graphify and Pangolin"></picture></a>
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/internships.svg"><img src="assets/internships.svg" width="100%" align="top" alt="Internships. Swift Compute, Backend Development Intern, May to June 2026: built the APIs that provision and monitor GPU instances, and shipped the MVP in 5 weeks. Get Interview Confidence, Team Lead, Web Development Intern, April to May 2025: led 6 interns through a full rebuild."></picture>
-<a href="https://github.com/ishyverma/ai-coding-agent"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/project-ai-coding-agent.svg"><img src="assets/project-ai-coding-agent.svg" width="50%" align="top" alt="AI Coding Agent: plans, writes code, runs the tests and corrects itself. Python, LangGraph, Docker."></picture></a><a href="https://github.com/ishyverma/centralized_exchange"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/project-exchange.svg"><img src="assets/project-exchange.svg" width="50%" align="top" alt="Centralized Exchange: a crypto exchange backend with a matching engine. Rust, PostgreSQL, Kafka."></picture></a>
-<a href="https://github.com/ishyverma/scaffold"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/project-scaffold.svg"><img src="assets/project-scaffold.svg" width="50%" align="top" alt="Scaffold: a GitHub App that reviews pull requests. TypeScript, Hono, BullMQ, Redis."></picture></a><a href="https://github.com/ishyverma/vault-sync"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/project-vault-sync.svg"><img src="assets/project-vault-sync.svg" width="50%" align="top" alt="VaultSync: notes in Vim that sync to Obsidian and Notion. Go, SQLite, on Homebrew."></picture></a>
-</p>
+**shyam verma** — backend & ai engineer. delhi, india.
 
-<p align="center"><a href="https://linkedin.com/in/ishyverma"><b>Hiring for backend or AI? Say hi →</b></a></p>
+i build systems that don't lose work. 3rd-year b.tech (cs & ai) at newton school of technology. open to backend & ai engineering roles.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/heatmap.svg"><img src="assets/heatmap.svg" width="100%" align="top" alt="My GitHub contributions per day over the last 6 months"></picture></p>
+[website](https://shyamverma.vercel.app) · [blog](https://shyamverma.vercel.app/blog) · [linkedin](https://linkedin.com/in/ishyverma)
+
+---
+
+### experience
+
+- **backend development intern @ swift compute** *(san francisco, remote · may – jun 2026)*
+  integrated the alibaba cloud python sdk to provision, manage, and monitor gpu instances; built rest apis with structured error handling, retries, and status monitoring; shipped the backend mvp in a 5-week sprint for the company's first client demo.
+- **team lead, web development intern @ get interview confidence** *(apr – may 2025)*
+  led 6 interns through a full product rebuild using next.js, tailwind css, and vercel.
+
+### projects
+
+- **[spool](https://github.com/ishyverma/spool)** — durable execution engine for ai agents on plain postgres. scaled one engine from 484 to 9,907 steps/s and cut trigger-to-start p99 from 255 ms to 10.2 ms with group commit, `SKIP LOCKED` claims, fencing tokens, and `LISTEN/NOTIFY`; verified with a 1,000x/night chaos suite (0 lost steps). sdks on npm & pypi. *(typescript, python, postgresql, grpc, opentelemetry, prometheus, docker)*
+- **[perch](https://github.com/ishyverma/perch)** — native macos app that puts running ai coding agents (claude code, codex, etc.) in the mac notch with live status, quota burn rate, file-conflict warnings, and session replay. *(swift, swiftui, appkit)*
+- **[peek](https://github.com/ishyverma/peek)** — native macos ai assistant next to your cursor; ask about your screen by voice or text across claude, groq, openrouter, gemini, and ollama. *(swift, swiftui)*
+- **[ox](https://github.com/ishyverma/ox)** — self-hosted coding agent on telegram that works in your repo and opens pull requests. *(typescript)*
+- **[codelamp](https://github.com/ishyverma/codelamp)** — finds the code that matters for a coding agent within a strict token budget. published on pypi. *(python)*
+- **[centralized exchange](https://github.com/ishyverma/centralized_exchange)** — crypto exchange backend with a matching engine. *(rust, actix-web, postgresql, redis, kafka)*
+- **[scaffold](https://github.com/ishyverma/scaffold)** — github app that reviews pull requests. *(typescript, hono, bullmq, redis)*
+- **[vaultsync](https://github.com/ishyverma/vault-sync)** — terminal-first vim notes that sync to obsidian & notion with a local sqlite fts index. on homebrew. *(go, sqlite)*
+- **[ai coding agent](https://github.com/ishyverma/ai-coding-agent)** — agent that plans, writes code, runs tests, and self-corrects in isolated sandboxes. *(python, langgraph, docker)*
+- **[outloud](https://github.com/ishyverma/outloud)** — learn dsa by talking problems through with an ai voice tutor and sandboxed judge. *(typescript)*
+- **[dply](https://github.com/ishyverma/dply)** — open-source cli/platform to deploy next.js, node.js, and go apps to your own aws account. *(typescript)*
+
+### open source
+
+merged pull requests across:
+- **[harnessrouter](https://github.com/search?q=author%3Aishyverma+is%3Apr+is%3Amerged+repo%3AHarnessRouter%2Fharnessrouter&type=pullrequests)** — 26 merged prs (runner, gateway, memory, browser, plugs, environments)
+- **[graphify](https://github.com/search?q=author%3Aishyverma+is%3Apr+is%3Amerged+repo%3AGraphify-Labs%2Fgraphify&type=pullrequests)** — static analysis call/import resolution across js, ts, python, java, kotlin, c++, and bash
+- **[meshery](https://github.com/search?q=author%3Aishyverma+is%3Apr+is%3Amerged+repo%3Ameshery%2Fmeshery&type=pullrequests)** — 4 merged prs (design configurator ui, yaml & k8s quantity parsing)
+- **[pangolin](https://github.com/search?q=author%3Aishyverma+is%3Apr+is%3Amerged+repo%3Afosrl%2Fpangolin&type=pullrequests)** — 3 merged prs (registration, local target flags, config)
+- **[hydradb](https://github.com/search?q=author%3Aishyverma+is%3Apr+is%3Amerged+repo%3Ahydra-db%2Fhydradb&type=pullrequests)** — 2 merged prs (rdb matrix parsing & smoke checks)
+- **[monid](https://github.com/monid-ai/monid/pull/365)** · **[music blocks](https://github.com/search?q=author%3Aishyverma+is%3Apr+is%3Amerged+repo%3Asugarlabs%2Fmusicblocks&type=pullrequests)**
+
+### stack
+
+- **languages:** typescript, python, swift, go, rust, sql, javascript
+- **backend & infra:** node.js, bun, hono, actix-web, postgresql, redis, kafka, sqlite, grpc/protobuf, docker, nginx, opentelemetry, prometheus
+- **frontend & native:** react, next.js, tailwind css, shadcn/ui, swiftui, appkit
+- **ai & systems:** langgraph, durable execution, agent memory, static analysis
+
+### writing
+
+- [building spool: durable execution for ai agents on plain postgres](https://shyamverma.vercel.app/blog/building-spool)
+- [more on shyamverma.vercel.app/blog](https://shyamverma.vercel.app/blog)
